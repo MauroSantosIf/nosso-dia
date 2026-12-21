@@ -56,6 +56,10 @@ O movimento reduzido mostra o conteúdo diretamente; não há rolagem forçada n
 
 O teste cobre 320, 375, 390, 430 e 1440 px, retorno repetido ao contador, senha errada/correta por Enter, carregamento de imagens, capítulos, encerramento, replay, movimento reduzido e preview ignorado no domínio publicado simulado. Capturas e resultados ficam em `test-results/` para revisão local. Os testes não publicam o site.
 
+## Prévia no celular pela rede local
+
+Execute `node preview-server.cjs` na pasta do projeto e mantenha o terminal aberto. No celular conectado à mesma rede Wi-Fi, abra `http://<IPv4-do-computador>:4173` (o IPv4 aparece no comando `ipconfig`). Para encerrar a prévia, pressione `Ctrl+C` no terminal.
+
 ## Limitações
 
 A senha é simbólica: em um site estático, o código publicado pode ser inspecionado. Ela não protege mídias ou informações pessoais.
