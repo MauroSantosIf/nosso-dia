@@ -80,11 +80,8 @@
         }
         pictures.forEach((p,i) => {
           const tilt = effect==='polaroids' ? (i%2 ? 4 : -4) : effect==='album' ? -2 : 0;
-          const photoFlow = g.timeline({scrollTrigger:{trigger:p,start:'top 96%',end:'bottom 8%',scrub:quiet ? .8 : 1.1}});
-          photoFlow.fromTo(p,{opacity:.08,y:38,rotation:tilt,clipPath:'inset(0% 0% 100% 0%)',scale:.96},{opacity:1,y:0,rotation:0,clipPath:'inset(0% 0% 0% 0%)',scale:1,duration:.34,ease:'power2.out'});
-          photoFlow.to(p,{opacity:1,y:-9,scale:1.025,duration:.4,ease:'none'});
-          photoFlow.to(p,{opacity:.12,y:-32,scale:.98,clipPath:'inset(0% 0% 100% 0%)',duration:.26,ease:'power1.in'});
-          if (!quiet) g.fromTo(p.querySelector('img'),{scale:1.02},{scale:1.08,ease:'none',scrollTrigger:{trigger:p,start:'top bottom',end:'bottom top',scrub:1}});
+          g.fromTo(p,{opacity:0,y:28,rotation:tilt,clipPath:'inset(0% 0% 100% 0%)',scale:.97},{opacity:1,y:0,rotation:0,clipPath:'inset(0% 0% 0% 0%)',scale:1,duration:quiet ? 1 : .8,ease:'power2.out',scrollTrigger:{trigger:p,start:'top 90%',once:true}});
+          if (!quiet) g.fromTo(p.querySelector('img'),{scale:1.015},{scale:1.055,duration:1.6,ease:'power1.out',scrollTrigger:{trigger:p,start:'top 92%',once:true}});
         });
         if (!quiet) {
           g.fromTo(chapter.querySelector('.chapter__wash'),{opacity:.15},{opacity:.75,ease:'none',scrollTrigger:{trigger:chapter,start:'top bottom',end:'bottom top',scrub:1}});
@@ -95,7 +92,7 @@
       });
       document.querySelectorAll('.ending-copy > *, .ending-question').forEach(p => g.from(p,{opacity:0,y:20,duration:1,scrollTrigger:{trigger:p,start:'top 88%',once:true}}));
       g.from('.night-glow .hot-balloon',{opacity:.15,stagger:.2,duration:1.4,scrollTrigger:{trigger:'.night-glow',start:'top 80%',once:true}});
-      g.fromTo('.night-glow .glow-festival',{yPercent:9,ease:'none',scrollTrigger:{trigger:'.story-ending',start:'top bottom',end:'bottom top',scrub:1}});
+      g.fromTo('.night-glow .glow-festival',{yPercent:9},{yPercent:-9,ease:'none',scrollTrigger:{trigger:'.story-ending',start:'top bottom',end:'bottom top',scrub:1}});
     }, $('#story'));
     document.querySelectorAll('#story img').forEach(img => { if(!img.complete) img.addEventListener('load',()=>window.ScrollTrigger.refresh(),{once:true}); });
     window.ScrollTrigger.refresh();

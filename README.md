@@ -23,11 +23,11 @@ As associações de mídia estão em `media.js`. Os 14 WebP do ZIP estão em `as
 | Primeiro beijo | 22 |
 | Nosso Natal | 31 |
 | Nossos momentos felizes | 05 |
-| Apostando as vidas | Peças de dominó |
-| Viviane Farias! | 16, 18, 36, 40 |
+| Apostando as vidas | 18 + peças de dominó |
+| Viviane Farias! | 16, 36, 40 |
 | Minha melhor amiga | 25 |
 | Seu coração | 24 |
-| Nina | Sem mídia; `ninaEnabled` permite desativar |
+| Nina | 9 fotos e vídeo local; `ninaEnabled` permite desativar |
 | Nossos sonhos | 02, 10 |
 | Declaração | 09 |
 | Coração final | As 14 fotos selecionadas |
@@ -42,6 +42,7 @@ A reprodução é solicitada na interação de desbloqueio, com entrada de volum
 
 - `script.js`: contador, senha, preview e fluxo de acesso existente.
 - `media.js`: fotografias, legendas, enquadramento e habilitação da Nina.
+- `assets/nina/`: nove fotografias e o vídeo da Nina; o vídeo usa `preload="none"` para só iniciar o download quando for reproduzido.
 - `story-v3.js`: composições, animações e encerramento.
 - `story-v3.css`: complementos visuais à identidade existente.
 - `assets/vendor/`: GSAP e ScrollTrigger 3.12.5, com os avisos de licença originais nos cabeçalhos.

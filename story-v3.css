@@ -90,10 +90,14 @@ video { max-width: 100%; width: 100%; }
 }
 @media (max-width: 480px) {
   .story-topbar { gap:12px; padding-left:16px; padding-right:16px; }
-  .story-intro { min-height:100svh; min-height:100dvh; gap:8px; padding:calc(82px + env(safe-area-inset-top)) 20px calc(38px + env(safe-area-inset-bottom)); }
-  .opening-photo { width:min(68vw,250px); }
-  .opening-photo img { max-height:30svh; }
-  .story-intro h2 { font-size:clamp(3.1rem,14vw,4.5rem); }
+  .story-intro { min-height:calc(100svh - 39px - max(16px,env(safe-area-inset-top))); min-height:calc(100dvh - 39px - max(16px,env(safe-area-inset-top))); gap:clamp(4px,1svh,8px); padding:calc(66px + env(safe-area-inset-top)) 20px calc(22px + env(safe-area-inset-bottom)); }
+  .opening-photo { width:min(62vw,220px); margin-bottom:0; }
+  .opening-photo img { max-height:clamp(128px,25svh,210px); }
+  .story-intro h2 { font-size:clamp(2.9rem,14vw,4.5rem); }
+  .story-intro > .eyebrow { margin:clamp(6px,1.5svh,12px) 0 0; }
+  .story-intro > p { font-size:14px; line-height:1.5; margin:clamp(6px,1.5svh,12px) 0 0; }
+  .story-intro > p:last-of-type { margin-top:clamp(6px,1.2svh,10px); }
+  .scroll-cue { margin-top:clamp(14px,2.6svh,22px); }
   .chapter { min-height:100svh; min-height:100dvh; padding:calc(78px + env(safe-area-inset-top)) 20px calc(48px + env(safe-area-inset-bottom)); }
   .chapter .chapter__layout { gap:26px; }
   .chapter .chapter__content { width:100%; }

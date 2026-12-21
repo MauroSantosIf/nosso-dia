@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),http=require('node:http'),assert=require('node:assert/strict');
 const {chromium}=require(process.env.PLAYWRIGHT_PATH || 'playwright');
 const root=path.resolve(__dirname,'..'), out=path.join(root,'test-results');
-const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg'};
+const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=utf-8','.css':'text/css; charset=utf-8','.webp':'image/webp','.jpg':'image/jpeg','.jpeg':'image/jpeg','.mp4':'video/mp4'};
 const server=http.createServer((req,res)=>{
   let url=decodeURIComponent(req.url.split('?')[0]).replace(/^\/nosso-dia\//,'/');
   if(url==='/favicon.ico'){res.writeHead(204);return res.end();}

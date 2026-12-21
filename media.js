@@ -27,9 +27,9 @@ window.StoryMedia = {
       "04": { photos: [this.photo("22")], effect: "kiss" },
       "05": { photos: [this.photo("31")], effect: "night" },
       "06": { photos: [this.photo("05")], effect: "memories", video: null },
-      "07": { photos: [], effect: "domino" },
-      "08": { photos: [this.photo("16"), this.photo("18"), this.photo("36"), this.photo("40")], effect: "polaroids",
-        captions: ["Viviane Farias!", "Olha o que aprendi enquanto estava dormindo.", "Essa sua dancinha, Bem…", "Nossas brincadeiras, nossas lembranças."] },
+      "07": { photos: [this.photo("18")], effect: "domino" },
+      "08": { photos: [this.photo("16"), this.photo("36"), this.photo("40")], effect: "polaroids",
+        captions: ["Viviane Farias!", "Calma, Bem, só queria ver você ficar brava de novo.", "Nossas brincadeiras, nossas lembranças."] },
       "09": { photos: [this.photo("25")], effect: "quiet", quote: "Você virou minha melhor amiga também." },
       "10": { photos: [this.photo("24")], effect: "sunflowers" },
       "11": {

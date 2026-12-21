@@ -17,6 +17,10 @@ const mime = {
 };
 const server = http.createServer((request, response) => {
   const pathname = decodeURIComponent(new URL(request.url, 'http://localhost').pathname);
+  if (pathname === '/favicon.ico') {
+    response.writeHead(204).end();
+    return;
+  }
   const file = path.resolve(root, `.${pathname === '/' ? '/index.html' : pathname}`);
   if (!file.startsWith(root + path.sep)) {
     response.writeHead(403).end();
@@ -34,26 +38,57 @@ const server = http.createServer((request, response) => {
   const browser = await chromium.launch({ headless: true, executablePath: process.env.CHROME_PATH });
   const page = await browser.newPage({ viewport: { width: 390, height: 844 } });
   const errors = [];
-  page.on('pageerror', error => errors.push(error.message));
-  page.on('console', message => { if (message.type() === 'error') errors.push(message.text()); });
+  let mainFrameNavigations = 0;
+  page.on('framenavigated', frame => { if (frame === page.mainFrame()) mainFrameNavigations += 1; });
+  page.on('pageerror', error => errors.push({ type: 'pageerror', message: error.message, stack: error.stack }));
+  page.on('console', message => { if (message.type() === 'error') errors.push({ type: 'console', message: message.text(), location: message.location() }); });
 
   try {
+    await page.setViewportSize({ width: 320, height: 568 });
+    await page.goto('http://127.0.0.1:4176/index.html?preview=before');
+    await page.locator('#surprise-button').click();
+    await page.locator('#tease-state').waitFor({ state: 'visible' });
+    await page.waitForTimeout(1350);
+    assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false, 'a mensagem de espera não pode estourar a largura do celular');
+    const navigationCount = mainFrameNavigations;
+    await page.locator('#wait-button').click();
+    await page.locator('#countdown-state').waitFor({ state: 'visible' });
+    await page.waitForTimeout(1350);
+    assert.equal(await page.locator('.gate-state:not(.gate-state--hidden)').count(), 1);
+    assert.equal(mainFrameNavigations, navigationCount, 'voltar ao contador não deve recarregar a página');
+
     await page.goto('http://127.0.0.1:4176/index.html?preview=after');
     await page.locator('#surprise-button').click();
+    await page.locator('#unlock-state').waitFor({ state: 'visible' });
+    await page.locator('#key-input').fill('00000000');
+    await page.locator('#key-input').press('Enter');
+    await page.waitForTimeout(250);
+    assert((await page.locator('#key-error').textContent()).includes('Eita'));
+    assert.equal(await page.locator('#story').isHidden(), true, 'senha incorreta não abre a história');
     await page.locator('#key-input').fill('25122025');
     await page.locator('#key-input').press('Enter');
     await page.waitForFunction(() => document.querySelector('#story')?.getClientRects().length > 0);
     assert.equal(await page.locator('.chapter').count(), 12);
+    await page.waitForTimeout(1800);
+    console.log('História desbloqueada; validando larguras.');
 
     const results = [];
     for (const [width, height] of [[320, 568], [375, 667], [390, 844], [430, 932], [930, 700], [1440, 1000]]) {
+      console.log(`Validando ${width} × ${height}`);
       await page.setViewportSize({ width, height });
       await page.evaluate(() => { window.scrollTo(0, 0); window.ScrollTrigger?.refresh(); });
       await page.waitForTimeout(150);
       const overflow = await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth);
       assert.equal(overflow, false, `overflow horizontal em ${width}px`);
+      if (width <= 430) {
+        await page.evaluate(() => window.scrollTo(0, 0));
+        const cue = await page.locator('.scroll-cue').boundingBox();
+        assert(cue && cue.y + cue.height <= height + 1, `indicador de rolagem cortado em ${width} × ${height}px: ${JSON.stringify(cue)}`);
+      }
+      if (width === 320) await page.screenshot({ path: path.join(output, 'mobile-opening-320.png'), animations: 'disabled' });
 
       const chapter07 = page.locator('#chapter-07');
+      assert.equal(await chapter07.locator('.memory-photo').count(), 1, 'a foto do casal deve permanecer no capítulo do dominó');
       await chapter07.locator('.chapter__domino').scrollIntoViewIfNeeded();
       await page.waitForTimeout(950);
       const spacing = await chapter07.evaluate(chapter => {
@@ -68,24 +103,47 @@ const server = http.createServer((request, response) => {
       const nina = page.locator('#chapter-11');
       assert.equal(await nina.locator('.memory-photo').count(), 9, `fotos da Nina em ${width}px`);
       assert.equal(await nina.locator('video source').getAttribute('src'), 'assets/nina/nina-momento.mp4');
+      const player = await nina.locator('video').evaluate(video => ({ width: video.getBoundingClientRect().width, controls: video.controls, inline: video.playsInline, preload: video.preload }));
+      assert(player.width <= width && player.controls && player.inline, `player de vídeo fora dos limites ou sem controles móveis em ${width}px`);
+      if (width === 390) assert.equal(player.preload, 'none', 'o vídeo não deve iniciar o download antes de ser aberto');
       const columns = await nina.locator('.memory-gallery').evaluate(element => getComputedStyle(element).gridTemplateColumns.split(' ').length);
       assert.equal(columns, width >= 850 ? 3 : 2, `colunas da galeria em ${width}px`);
 
       if (width === 390) {
-        const opening = page.locator('#chapter-07');
-        await opening.screenshot({ path: path.join(output, 'mobile-chapter-07-390.png') });
-        await nina.scrollIntoViewIfNeeded();
-        for (const image of await nina.locator('.memory-photo img').all()) {
-          await image.scrollIntoViewIfNeeded();
-          await image.evaluate(element => element.decode());
-        }
-        await nina.screenshot({ path: path.join(output, 'mobile-chapter-11-390.png') });
+        await chapter07.locator('.memory-photo img').evaluate(element => element.decode());
+        results.push({ width, chapter07Layout: await chapter07.evaluate(chapter => Object.fromEntries(['.chapter__content', '.memory-gallery', '.memory-photo', '.memory-photo img'].map(selector => {
+          const element = chapter.querySelector(selector);
+          const rect = element.getBoundingClientRect();
+          const style = getComputedStyle(element);
+          return [selector, { top: rect.top, bottom: rect.bottom, height: rect.height, complete: element.complete, naturalWidth: element.naturalWidth, opacity: style.opacity, clipPath: style.clipPath }];
+        }))) });
+        await chapter07.locator('.memory-photo').scrollIntoViewIfNeeded();
+        await page.waitForTimeout(900);
+        const photoState = await chapter07.locator('.memory-photo').evaluate(element => ({ opacity: Number(getComputedStyle(element).opacity), clipPath: getComputedStyle(element).clipPath }));
+        assert(photoState.opacity >= 0.95 && !photoState.clipPath.includes('100%'), `foto do casal não permaneceu visível: ${JSON.stringify(photoState)}`);
+        await page.screenshot({ path: path.join(output, 'mobile-chapter-07-390.png'), animations: 'disabled' });
+        await nina.evaluate(chapter => {
+          const images = [...chapter.querySelectorAll('.memory-photo img')];
+          images.forEach(image => { image.loading = 'eager'; });
+          return Promise.all(images.map(image => image.decode()));
+        });
+        const videoMetadata = await nina.locator('video').evaluate(video => new Promise(resolve => {
+          const timeout = setTimeout(() => resolve({ loaded: false, reason: 'timeout' }), 8000);
+          video.addEventListener('loadedmetadata', () => { clearTimeout(timeout); resolve({ loaded: true, width: video.videoWidth, height: video.videoHeight }); }, { once: true });
+          video.addEventListener('error', () => { clearTimeout(timeout); resolve({ loaded: false, reason: `media-error-${video.error?.code}` }); }, { once: true });
+          video.preload = 'metadata';
+          video.load();
+        }));
+        assert(videoMetadata.loaded && videoMetadata.width > 0 && videoMetadata.height > 0, `vídeo não carregou metadados: ${JSON.stringify(videoMetadata)}`);
+        await nina.locator('.memory-photo').first().scrollIntoViewIfNeeded();
+        await page.waitForTimeout(900);
+        await page.screenshot({ path: path.join(output, 'mobile-chapter-11-390.png'), animations: 'disabled' });
       }
       results.push({ width, height, horizontalOverflow: false, dominoGap: Math.round(spacing.gap), ninaPhotos: 9, galleryColumns: columns });
     }
 
-    assert.deepEqual(errors, [], `erros de console: ${errors.join('; ')}`);
     fs.writeFileSync(path.join(output, 'mobile-media.json'), JSON.stringify({ results, errors }, null, 2));
+    assert.deepEqual(errors, [], `erros de console: ${JSON.stringify(errors)}`);
     console.log(JSON.stringify({ results, errors }, null, 2));
   } finally {
     await browser.close();
