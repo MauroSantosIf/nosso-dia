@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <meta name="theme-color" content="#0B080D" />
+    <meta name="description" content="Uma espera feita com amor." />
+    <title>O nosso dia está chegando...</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:wght@400;500;600;700&family=Manrope:wght@400;500;600;700&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="experience" id="app">
+      <div class="scene" aria-hidden="true">
+        <div class="scene__image"></div>
+        <div class="scene__veil"></div>
+        <div class="scene__glow scene__glow--one"></div>
+        <div class="scene__glow scene__glow--two"></div>
+        <div class="scene__grain"></div>
+      </div>
+
+      <div class="content-shell">
+        <header class="eyebrow" data-reveal>
+          <span class="eyebrow__line"></span>
+          <span>um ano de nós</span>
+        </header>
+
+        <section class="state state--active" id="countdown-state" aria-labelledby="countdown-title">
+          <p class="date-mark" data-reveal>25 <span>•</span> 12 <span>•</span> 2026</p>
+          <h1 id="countdown-title" data-reveal>O nosso dia<br /><em>está chegando...</em></h1>
+          <p class="lead" data-reveal>Algumas surpresas merecem ser esperadas.</p>
+
+          <div class="countdown" id="countdown" aria-label="Tempo restante" data-reveal>
+            <div class="time-unit"><strong id="days">00</strong><span>dias</span></div>
+            <span class="time-divider" aria-hidden="true">:</span>
+            <div class="time-unit"><strong id="hours">00</strong><span>horas</span></div>
+            <span class="time-divider" aria-hidden="true">:</span>
+            <div class="time-unit"><strong id="minutes">00</strong><span>min</span></div>
+            <span class="time-divider" aria-hidden="true">:</span>
+            <div class="time-unit"><strong id="seconds">00</strong><span>seg</span></div>
+          </div>
+
+          <button class="button button--primary" id="surprise-button" type="button" data-reveal>
+            <span>Veja a surpresa</span><span class="button__heart" aria-hidden="true">♡</span>
+          </button>
+        </section>
+
+        <section class="state state--hidden" id="tease-state" aria-labelledby="tease-title" aria-hidden="true">
+          <p class="state-kicker">só mais um pouquinho</p>
+          <h2 id="tease-title">Deixa de ser<br /><em>ansiosa, mulher!</em></h2>
+          <p class="lead">Nosso dia é só dia 25. Bixa curiosa da peste!!.</p>
+          <button class="button button--secondary" id="wait-button" type="button">Tá bom, vou esperar <span class="button__heart" aria-hidden="true">♡</span></button>
+        </section>
+
+        <section class="state state--hidden" id="unlock-state" aria-labelledby="unlock-title" aria-hidden="true">
+          <p class="state-kicker">uma última lembrança</p>
+          <h2 id="unlock-title">Você tem a chave<br /><em>do meu coração.</em></h2>
+          <p class="lead">Digite a data em que a nossa história começou.</p>
+          <form class="unlock-form" id="unlock-form" novalidate>
+            <label for="key-input">A nossa data</label>
+            <input id="key-input" name="key" type="text" inputmode="numeric" autocomplete="off" maxlength="8" pattern="[0-9]{8}" placeholder="ddmmaa??" aria-describedby="key-help key-error" />
+            <span class="form-help" id="key-help">Oito números, sem espaços ou barras.</span>
+            <span class="form-error" id="key-error" role="alert"></span>
+            <button class="button button--primary" type="submit">Desbloquear nossa história <span class="button__heart" aria-hidden="true">♡</span></button>
+          </form>
+        </section>
+
+        <section class="state state--hidden state--success" id="success-state" aria-labelledby="success-title" aria-hidden="true">
+          <span class="success-mark" aria-hidden="true">♡</span>
+          <p class="state-kicker">nossa história continua</p>
+          <h2 id="success-title">Feliz 1 ano,<br /><em>meu amor!</em></h2>
+          <p class="lead">Preparei tudo com muito carinho para você.</p>
+        </section>
+
+        <footer class="footer" data-reveal>Feito com amor, especialmente para você.</footer>
+      </div>
+    </main>
+
+    <script src="https://cdn.jsdelivr.net/npm/gsap@3.12.5/dist/gsap.min.js" defer></script>
+    <script src="script.js" defer></script>
+  </body>
+</html>
