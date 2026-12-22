@@ -16,7 +16,7 @@
     celebrationAt: Date.UTC(2026, 11, 25, 3, 0, 0),
     storyKey: "25122025",
     tickInterval: 1000,
-    audioSrc: "",
+    audioSrc: "assets/audio/te-vivo.mp3",
     preview: requestedPreview === "before" || requestedPreview === "after" ? requestedPreview : "",
     chapters: [
       { id: "01", title: "Eu nem sabia que você existia", text: "É engraçado pensar que eu nem sabia que você existia. Mal sabia que estava prestes a conhecer a pessoa que um dia eu chamaria de Bem.", theme: "dark", align: "left" },

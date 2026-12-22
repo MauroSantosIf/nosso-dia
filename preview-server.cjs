@@ -13,6 +13,7 @@ const mime = {
   '.jpg': 'image/jpeg',
   '.js': 'text/javascript; charset=utf-8',
   '.mp3': 'audio/mpeg',
+  '.m4a': 'audio/mp4',
   '.mp4': 'video/mp4',
   '.svg': 'image/svg+xml',
   '.ttf': 'font/ttf',

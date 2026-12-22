@@ -111,13 +111,26 @@
   }
   async function playAudio(audio, src) {
     if(!src) return;
-    try { audio.volume=0; await audio.play(); if(window.gsap && !reduced()) window.gsap.to(audio,{volume:.5,duration:2}); else audio.volume=.5; }
-    catch { $('#music-toggle').setAttribute('aria-label','Reproduzir música'); }
+    if (!audio.hasAttribute('src')) audio.src = src;
+    try {
+      audio.volume = .55;
+      await audio.play();
+    } catch {
+      // O controle continua disponível quando o navegador exige um toque no player.
+      audio.dispatchEvent(new Event('pause'));
+    }
   }
   function audio(audio,button,src) {
     if(!src) return;
-    audio.src=src; audio.loop=true; button.hidden=false;
-    const sync=()=>{button.textContent=audio.paused?'♫ Te Vivo':'Ⅱ Te Vivo';button.setAttribute('aria-label',audio.paused?'Reproduzir música':'Pausar música');button.setAttribute('aria-pressed',String(!audio.paused));};
+    audio.loop=true; button.hidden=false;
+    const sync = () => {
+      const label = audio.paused ? 'Tocar Te Vivo' : 'Pausar Te Vivo';
+      button.textContent = audio.paused ? '▷ Te Vivo' : 'Ⅱ Te Vivo';
+      button.setAttribute('aria-label', label + ', de Luan Santana');
+      button.setAttribute('aria-pressed', String(!audio.paused));
+      button.title = label;
+    };
+    sync();
     button.addEventListener('click',()=>audio.paused?playAudio(audio,src):audio.pause());
     audio.addEventListener('play',sync); audio.addEventListener('pause',sync);
     audio.addEventListener('error',()=>{button.textContent='Áudio indisponível';button.disabled=true;});

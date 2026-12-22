@@ -135,6 +135,12 @@ video { max-width: 100%; width: 100%; }
 .book-controls { display: flex; align-items: center; gap: 4px; }
 .book-controls button { width: 44px; color: #ffe7c1; font: 28px Georgia, serif; }
 .book-controls button:disabled { opacity: .25; }
+.story-topbar:has(.music-toggle:not([hidden])) { gap: 4px; }
+.story-topbar .music-toggle { color: #ffdfad; min-width: 66px; font: 12px/1.2 Georgia, serif; }
+@media (max-width: 359px) {
+  .story-topbar:has(.music-toggle:not([hidden])) { padding-inline: 6px; }
+  .story-topbar:has(.music-toggle:not([hidden])) .book-controls { gap: 0; }
+}
 #book-position { text-align: center; min-width: 5ch; color: #e5c7ad; font: 14px Georgia, serif; font-variant-numeric: tabular-nums; }
 .book-leaf {
   position: fixed; inset: 0 0 0; z-index: 15; overflow: hidden; pointer-events: none;

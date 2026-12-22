@@ -34,9 +34,7 @@ As associações de mídia estão em `media.js`. Os 14 WebP do ZIP estão em `as
 
 As fotos são lembranças e retratos, sem afirmar que foram tiradas no evento narrado. Cada foto aceita `position` para seu enquadramento. As cenas mostram a proporção integral; apenas o mosaico final usa miniaturas quadradas. Para os capítulos 06 e 11, `video` e `poster` aceitam caminhos relativos reais. Vídeos têm controles e não iniciam automaticamente.
 
-O player de “Te Vivo” está preparado em `script.js`, mas permanece oculto porque não há um arquivo de áudio autorizado no projeto. Para ativá-lo, configure `audioSrc` com um arquivo obtido/licenciado pelo proprietário.
-
-A reprodução é solicitada na interação de desbloqueio, com entrada de volume gradual. Se o navegador recusar, o botão permite tentar novamente. Nenhum áudio foi baixado.
+Ao acertar a senha, o site começa a carregar e tocar “Te Vivo”, de Luan Santana. A faixa está em `assets/audio/te-vivo.mp3` e o caminho fica em `script.js`, na configuração `audioSrc`. A música continua durante a leitura. O botão “Te Vivo” permite pausar, retomar ou iniciar a reprodução caso o navegador exija um toque.
 
 ## Estrutura e revisão
 
