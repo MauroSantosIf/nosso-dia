@@ -14,6 +14,7 @@ const mime = {
   '.webp': 'image/webp',
   '.jpg': 'image/jpeg',
   '.jpeg': 'image/jpeg',
+  '.mp3': 'audio/mpeg',
   '.mp4': 'video/mp4'
 };
 async function fulfillProjectFile(route) {
@@ -45,6 +46,42 @@ const server = http.createServer((request, response) => {
   });
 });
 
+async function verifyAnniversary(browser) {
+  const url = 'http://127.0.0.1:4176/';
+  const page = await browser.newPage({timezoneId:'America/Maceio', viewport:{width:390,height:844}, reducedMotion:'reduce'});
+  const audioRequests = [];
+  page.on('request', req => { if (req.url().endsWith('/te-vivo.mp3')) audioRequests.push(req.url()); });
+  try {
+    await page.clock.setFixedTime(new Date('2026-12-24T23:59:59.999-03:00'));
+    await page.goto(url);
+    assert.equal(await page.evaluate(() => AppConfig.preview), '');
+    assert.equal(await page.locator('#seconds').textContent(), '01');
+    await page.click('#surprise-button');
+    assert(await page.locator('#tease-state').isVisible());
+    await page.clock.setFixedTime(new Date('2026-12-25T00:00:00.000-03:00'));
+    await page.locator('#countdown-state').waitFor({state:'visible'});
+    assert(await page.locator('#countdown').isHidden());
+    assert.match(await page.locator('#countdown-title').textContent(), /chegou/);
+    await page.click('#surprise-button');
+    await page.fill('#key-input', '00000000');
+    await page.press('#key-input', 'Enter');
+    assert(await page.locator('#story').isHidden());
+    assert.equal(audioRequests.length, 0);
+    await page.fill('#key-input', '25122025');
+    await page.press('#key-input', 'Enter');
+    await page.waitForFunction(() => document.querySelector('#love-audio').currentTime > 0);
+    assert(await page.locator('#story').isVisible());
+    await page.clock.setFixedTime(new Date('2026-12-25T09:00:00-03:00'));
+    await page.reload();
+    assert(await page.locator('#countdown').isHidden());
+    await page.click('#surprise-button');
+    assert(await page.locator('#unlock-state').isVisible());
+    console.log('Sem preview: bloqueio, virada à meia-noite de Alagoas, senha, música e abertura na manhã do dia 25 OK.');
+  } finally {
+    await page.close();
+  }
+}
+
 (async () => {
   fs.mkdirSync(output, { recursive: true });
   await new Promise(resolve => server.listen(4176, '127.0.0.1', resolve));
@@ -57,6 +94,7 @@ const server = http.createServer((request, response) => {
   page.on('console', message => { if (message.type() === 'error') errors.push({ type: 'console', message: message.text(), location: message.location() }); });
 
   try {
+    await verifyAnniversary(browser);
     await verifyTouchReader(browser, 'http://127.0.0.1:4176/index.html?preview=after');
     const lanPreview = await browser.newPage();
     await lanPreview.route('http://192.168.1.42:4177/**', fulfillProjectFile);

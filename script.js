@@ -52,7 +52,18 @@
   function isUnlocked() { return now() >= CONFIG.celebrationAt; }
   function pad(value) { return String(value).padStart(2, "0"); }
   function updateCountdown() {
-    const totalSeconds = Math.floor(Math.max(0, CONFIG.celebrationAt - now()) / 1000);
+    const remaining = CONFIG.celebrationAt - now();
+    const ready = remaining <= 0;
+    const countdown = document.getElementById("countdown");
+    if (countdown.hidden !== ready) {
+      countdown.hidden = ready;
+      document.querySelector("#countdown-title em").textContent = ready ? "chegou, Bem!" : "está chegando...";
+      elements.countdownState.querySelector(".lead").textContent = ready
+        ? "Feliz um ano, meu amor. A sua surpresa está pronta."
+        : "Algumas surpresas merecem ser esperadas.";
+    }
+    if (ready && currentGateState === "tease" && !gateBusy) returnToCountdown();
+    const totalSeconds = Math.ceil(Math.max(0, remaining) / 1000);
     elements.days.textContent = pad(Math.floor(totalSeconds / 86400)); elements.hours.textContent = pad(Math.floor((totalSeconds % 86400) / 3600)); elements.minutes.textContent = pad(Math.floor((totalSeconds % 3600) / 60)); elements.seconds.textContent = pad(totalSeconds % 60);
   }
   function hideState(state) { state.classList.add("gate-state--hidden"); state.style.removeProperty("display"); state.setAttribute("aria-hidden", "true"); }
@@ -84,11 +95,23 @@
   function setupAudio() { window.StoryV3.audio(elements.audio, elements.musicToggle, CONFIG.audioSrc); }
 
   elements.surpriseButton.addEventListener("click", () => { if (isUnlocked()) showGateState("unlock"); else { if (hasGsap && !reducedMotion) window.gsap.to(elements.scene, { filter: "blur(9px)", scale: 1.1, duration: .8, ease: "power2.inOut" }); showGateState("tease"); } });
-  elements.waitButton.addEventListener("click", () => { if (hasGsap && !reducedMotion) window.gsap.to(elements.scene, { filter: "blur(0px)", scale: 1.04, duration: .75, ease: "power2.inOut" }); showGateState("countdown"); });
+  function returnToCountdown() {
+    if (hasGsap && !reducedMotion) window.gsap.to(elements.scene, { filter: "blur(0px)", scale: 1.04, duration: .75, ease: "power2.inOut" });
+    showGateState("countdown");
+  }
+  elements.waitButton.addEventListener("click", returnToCountdown);
   elements.keyInput.addEventListener("input", () => { elements.keyInput.value = elements.keyInput.value.replace(/\D/g, "").slice(0, 8); elements.keyError.textContent = ""; });
   elements.unlockForm.addEventListener("submit", (event) => { event.preventDefault(); if (elements.keyInput.value === CONFIG.storyKey) revealStory(); else { elements.keyError.textContent = "Eita, Bem! Esqueceu foi? Tenta de novo KKKKK ♡"; if (hasGsap && !reducedMotion) window.gsap.fromTo(elements.keyInput, { x: -8 }, { x: 8, duration: .08, repeat: 5, yoyo: true, clearProps: "x" }); elements.keyInput.focus(); } });
   elements.foreverButton.addEventListener("click", () => window.StoryV3.finale());
-  renderChapters(); setupAudio(); updateCountdown(); timerId = window.setInterval(updateCountdown, CONFIG.tickInterval); window.addEventListener("pagehide", () => window.clearInterval(timerId), { once: true });
+  function startCountdown() {
+    window.clearInterval(timerId);
+    updateCountdown();
+    timerId = window.setInterval(updateCountdown, CONFIG.tickInterval);
+  }
+  renderChapters(); setupAudio(); startCountdown();
+  window.addEventListener("pagehide", () => window.clearInterval(timerId));
+  window.addEventListener("pageshow", event => { if (event.persisted) startCountdown(); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) updateCountdown(); });
   window.AppConfig = CONFIG; window.AppState = { isUnlocked, previewEnabled: localPreview };
   window.addEventListener("load", () => { if (!hasGsap || reducedMotion) return; window.gsap.fromTo(document.querySelectorAll("[data-gate-reveal]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .8, stagger: .1, delay: .25, ease: "power3.out" }); window.gsap.to(".gate__glow", { opacity: .24, scale: 1.08, duration: 5, ease: "sine.inOut", yoyo: true, repeat: -1 }); }, { once: true });
 }());
