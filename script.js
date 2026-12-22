@@ -1,7 +1,14 @@
 (function () {
   "use strict";
 
-  const localPreview = ["localhost", "127.0.0.1", "::1"].includes(window.location.hostname) || window.location.protocol === "file:";
+  function isPrivateIpv4(hostname) {
+    const parts = hostname.split(".");
+    if (parts.length !== 4 || parts.some(part => !/^\d{1,3}$/.test(part) || Number(part) > 255)) return false;
+    const [first, second] = parts.map(Number);
+    return first === 10 || (first === 172 && second >= 16 && second <= 31) || (first === 192 && second === 168);
+  }
+  const hostname = window.location.hostname;
+  const localPreview = ["localhost", "127.0.0.1", "::1"].includes(hostname) || isPrivateIpv4(hostname) || window.location.protocol === "file:";
   const query = new URLSearchParams(window.location.search);
   const requestedPreview = localPreview ? query.get("preview") : "";
 
@@ -12,14 +19,14 @@
     audioSrc: "",
     preview: requestedPreview === "before" || requestedPreview === "after" ? requestedPreview : "",
     chapters: [
-      { id: "01", title: "Eu nem sabia que você existia", text: "É engraçado pensar que eu nem sabia que você existia. Mal sabia eu que estava prestes a conhecer a pessoa que um dia eu chamaria de Bem.", theme: "dark", align: "left" },
+      { id: "01", title: "Eu nem sabia que você existia", text: "É engraçado pensar que eu nem sabia que você existia. Mal sabia que estava prestes a conhecer a pessoa que um dia eu chamaria de Bem.", theme: "dark", align: "left" },
       { id: "02", title: "Nossa amizade", text: "Aos poucos, entre conversas e risadas, você foi se tornando uma pessoa cada vez mais especial para mim.", theme: "pink", align: "right" },
       { id: "03", title: "O cupcake", text: "Lembra daquele cupcake da padaria? Talvez fosse meu jeitinho de tentar ser romântico e te agradar. Meu coração já estava começando a escolher você.", theme: "warm", align: "left" },
       { id: "04", title: "O beijo que eu quis repetir", text: "Foi no calor do momento te beijar na cama ao lado. Mas aquele beijo foi tão bom que eu percebi que era ele que queria sentir todos os dias.", theme: "pink", align: "right" },
       { id: "05", title: "Nosso Natal", text: "Naquele Natal, fui conversar com seus pais. Eu estava morrendo de medo, Bem. Desde então, o Natal também virou o nosso dia.", theme: "night", align: "left", date: "25.12.2025" },
       { id: "06", title: "Nosso carnaval particular", text: "Enquanto todo mundo saiu, nós ficamos ali. Só nós dois, comendo, cantando e brincando. Até ficar em casa virou uma das minhas lembranças favoritas.", theme: "warm", align: "right" },
       { id: "07", title: "Apostando as vidas", text: "Quem diria que nossas partidas de dominó valeriam tantas vidas? KKKKKKKK. Com você, até essas disputas viram momentos que quero repetir.", theme: "dark", align: "left", visual: "domino" },
-      { id: "08", title: "Viviane Farias!", text: "Viviane Farias! Calma, Bem, só queria ver você ficar brava de novo KKKKK. Até nossas brincadeiras, as lutinhas e os anéis de prata que deixaram marcas viram lembranças nossas.", theme: "pink", align: "right" },
+      { id: "08", title: "Nossas brincadeiras", text: "Viviane Farias! Calma, Bem, só queria ver você ficar brava de novo KKKKK. Até nossas brincadeiras, as lutinhas e os anéis de prata que deixaram marcas viram lembranças nossas.", theme: "pink", align: "right" },
       { id: "09", title: "Minha melhor amiga", text: "Quando a gente está junto, conversando, brincando ou jogando, eu percebo que você é também minha melhor amiga. E eu amo isso, Bem.", theme: "dark", align: "left" },
       { id: "10", title: "Seu coração", text: "Amo a bondade do seu coração, sua simplicidade e a paz que sinto quando te abraço. É nos pequenos detalhes que vejo a pessoa linda que você é.", theme: "gold", align: "right", visual: "sunflower" },
       { id: "11", title: "Nina", text: "Eu sei o quanto a Nina é importante para você. Vi de perto o amor que você tinha por ela e o quanto sentiu sua falta. Ela sempre vai fazer parte da sua história.", theme: "dark", align: "left", visual: "memorial" },
@@ -60,6 +67,7 @@
   }
   function renderChapters() {
     window.StoryV3.render(CONFIG.chapters);
+    window.StoryBook.bindReader();
   }
   function initStoryMotion() {
     window.StoryV3.motion();
@@ -80,8 +88,6 @@
   elements.keyInput.addEventListener("input", () => { elements.keyInput.value = elements.keyInput.value.replace(/\D/g, "").slice(0, 8); elements.keyError.textContent = ""; });
   elements.unlockForm.addEventListener("submit", (event) => { event.preventDefault(); if (elements.keyInput.value === CONFIG.storyKey) revealStory(); else { elements.keyError.textContent = "Eita, Bem! Esqueceu foi? Tenta de novo KKKKK ♡"; if (hasGsap && !reducedMotion) window.gsap.fromTo(elements.keyInput, { x: -8 }, { x: 8, duration: .08, repeat: 5, yoyo: true, clearProps: "x" }); elements.keyInput.focus(); } });
   elements.foreverButton.addEventListener("click", () => window.StoryV3.finale());
-  elements.replayButton.addEventListener("click", () => window.scrollTo({ top: 0, behavior: reducedMotion ? "auto" : "smooth" }));
-  window.addEventListener("scroll", () => { const max = document.documentElement.scrollHeight - window.innerHeight; elements.progress.style.transform = `scaleX(${max > 0 ? window.scrollY / max : 0})`; }, { passive: true });
   renderChapters(); setupAudio(); updateCountdown(); timerId = window.setInterval(updateCountdown, CONFIG.tickInterval); window.addEventListener("pagehide", () => window.clearInterval(timerId), { once: true });
   window.AppConfig = CONFIG; window.AppState = { isUnlocked, previewEnabled: localPreview };
   window.addEventListener("load", () => { if (!hasGsap || reducedMotion) return; window.gsap.fromTo(document.querySelectorAll("[data-gate-reveal]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .8, stagger: .1, delay: .25, ease: "power3.out" }); window.gsap.to(".gate__glow", { opacity: .24, scale: 1.08, duration: 5, ease: "sine.inOut", yoyo: true, repeat: -1 }); }, { once: true });

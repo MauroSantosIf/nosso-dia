@@ -7,13 +7,17 @@
   let motionContext;
   let completed = false;
   function photo(p, caption = '', eager = false) {
-    return `<figure class="memory-photo"><div class="photo-mask"><img src="${escape(p.src)}" alt="${escape(p.alt)}" style="object-position:${escape(p.position)}" loading="${eager ? 'eager' : 'lazy'}" decoding="async" width="900" height="1200"></div>${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}</figure>`;
+    return `<figure class="memory-photo"><div class="photo-mask"><img src="${escape(p.src)}" alt="${escape(p.alt)}" style="object-position:${escape(p.position)}" loading="${eager ? 'eager' : 'lazy'}" fetchpriority="${eager ? 'high' : 'auto'}" decoding="async" width="${p.width || 900}" height="${p.height || 1600}"></div>${caption ? `<figcaption>${escape(caption)}</figcaption>` : ''}</figure>`;
   }
   function flower() {
-    return `<svg class="sunflower" viewBox="0 0 160 220" aria-hidden="true"><path d="M80 90 Q68 155 82 218" fill="none" stroke="#717347" stroke-width="3"/><path d="M77 178 Q30 171 35 140 Q74 142 77 178 M78 158 Q121 152 128 126 Q89 126 78 158" fill="#515d3d"/>${Array.from({length:12},(_,i)=>`<ellipse cx="80" cy="41" rx="11" ry="31" fill="${i%2 ? '#e9b85c':'#c98b32'}" transform="rotate(${i*30} 80 80)"/>`).join('')}<circle cx="80" cy="80" r="25" fill="#4a2e22"/><circle cx="80" cy="80" r="17" fill="#6c4427" stroke="#a9763b" stroke-dasharray="1 4" stroke-width="6"/></svg>`;
-  }
-  function night() {
-    return `<div class="glow-festival" aria-hidden="true">${Array.from({length:5},(_,i)=>`<div class="hot-balloon" style="--i:${i}"><span class="envelope"></span><span class="basket"></span></div>`).join('')}<div class="festival-ground"></div></div>`;
+    const petals = (count, offset, color, vein) => Array.from({length: count}, (_, i) =>
+      `<g transform="rotate(${offset + i * 360 / count} 80 77)"><path d="M77 59 Q60 36 78 5 Q96 29 84 59Z" fill="${color}"/><path d="M80 51 Q74 30 78 13" fill="none" stroke="${vein}" stroke-width="1.3"/></g>`).join('');
+    const seeds = Array.from({length: 95}, (_, i) => {
+      const radius = 2 * Math.sqrt(i);
+      const angle = i * 2.4;
+      return `<circle cx="${(80 + radius * Math.cos(angle)).toFixed(1)}" cy="${(77 + radius * Math.sin(angle)).toFixed(1)}" r="1.15" fill="${i % 3 ? '#af7632' : '#dfa24a'}"/>`;
+    }).join('');
+    return `<svg class="sunflower" viewBox="0 0 160 212" aria-hidden="true"><path d="M80 86 Q68 152 85 211" fill="none" stroke="#59683e" stroke-width="4"/><path d="M77 175 Q38 170 27 135 Q62 131 77 175 M76 153 Q109 146 128 119 Q88 117 76 153" fill="#76814b"/><path d="M31 139 L76 174 M123 122 L77 152" stroke="#a9a665" fill="none"/>${petals(18, 9, '#d49327', '#a46925')}${petals(16, 0, '#ffce54', '#e7a333')}<circle cx="80" cy="77" r="23" fill="#55321e"/>${seeds}</svg>`;
   }
   function sparks() { return `<div class="sparks" aria-hidden="true">${Array.from({length:10},(_,i)=>`<i class="spark" style="left:${8+(i*31)%85}%;top:${12+(i*17)%72}%"></i>`).join('')}</div>`; }
   function introStars() {
@@ -33,68 +37,58 @@
       const title = c.id === '06' ? 'Nossos momentos felizes' : c.title;
       const paragraphs = c.text.split(/(?<=[.!?])\s+(?!KKK)/).map(t => `<p class="chapter__text phrase">${escape(t)}</p>`).join('');
       const extra = c.id === '08' ? '<p class="chapter__text phrase">E essa dancinha: “Olha o que aprendi enquanto estava dormindo.” KKKKK, Bem!</p>' : '';
-      let decor = ['night','dreams'].includes(m.effect) ? night() + sparks() : '';
+      let decor = ['night','dreams'].includes(m.effect) ? '<div class="balloon-plate" aria-hidden="true"></div>' : '';
       if (['sunflowers','memorial','dreams'].includes(m.effect)) decor += `<div class="flower-garden">${flower()}${m.effect === 'memorial' ? '' : flower()}</div>`;
-      if (m.effect === 'opening') decor += sparks();
       const domino = m.effect === 'domino' ? '<div class="chapter__domino" aria-hidden="true"><i></i><i></i><i></i><i></i><i></i></div>' : '';
       const cupcake = m.effect === 'cupcake' ? '<svg class="cupcake" viewBox="0 0 120 120" aria-hidden="true"><path d="M30 65 Q8 42 37 38 Q35 10 60 22 Q88 14 88 39 Q116 50 92 65" fill="#f9a8d4"/><path d="M28 65 L38 106 H83 L94 65Z" fill="#e9b85c"/><path d="M42 71 L47 100 M60 71 V100 M78 71 L73 100" stroke="#9e6237" stroke-width="2"/><circle cx="62" cy="19" r="6" fill="#ec4899"/></svg>' : '';
-      const video = m.video ? `<figure class="memory-video"><video controls playsinline preload="none" aria-label="Vídeo de Viviane com Nina" ${m.poster ? `poster="${escape(m.poster)}"` : ''}><source src="${escape(m.video)}" type="video/mp4"><a href="${escape(m.video)}">Assistir ao vídeo</a></video>${m.videoCaption ? `<figcaption>${escape(m.videoCaption)}</figcaption>` : ''}</figure>` : '';
+      const video = m.video ? `<figure class="memory-video"><video controls playsinline preload="none" aria-label="${escape(m.videoLabel || `Vídeo do capítulo ${c.id}`)}" ${m.poster ? `poster="${escape(m.poster)}"` : ''}><source src="${escape(m.video)}" type="video/mp4"><a href="${escape(m.video)}">Assistir ao vídeo</a></video>${m.videoCaption ? `<figcaption>${escape(m.videoCaption)}</figcaption>` : ''}</figure>` : '';
       const galleryClass = c.id === '11' ? ' memory-gallery--nina' : '';
-      const galleryA11y = m.photos.length || m.video ? ` role="group" aria-label="${c.id === '11' ? 'Fotografias e vídeo da Nina' : `Fotografias do capítulo ${c.id}`}"` : '';
-      return `<article id="chapter-${c.id}" class="chapter chapter--${c.theme} chapter--${c.align} scene-${m.effect}" data-chapter="${c.id}" data-effect="${m.effect}" aria-labelledby="title-${c.id}"><div class="chapter__wash"></div>${decor}<div class="chapter__layout"><div class="chapter__content"><span class="chapter__number">${c.id} / 12</span><h3 id="title-${c.id}" class="chapter__title">${escape(title)}</h3>${cupcake}${m.quote ? `<blockquote class="chapter-quote phrase">${escape(m.quote)}</blockquote>` : ''}${paragraphs}${extra}${domino}${c.date ? `<p class="chapter__date">${escape(c.date)}</p>` : ''}</div><div class="memory-gallery${galleryClass}"${galleryA11y}>${m.photos.map((p,i)=>photo(p,m.captions?.[i] || '')).join('')}${video}</div></div></article>`;
+      const galleryA11y = m.photos.length || m.video ? ` role="group" aria-label="${escape(m.galleryLabel || `Fotografias do capítulo ${c.id}`)}"` : '';
+      return `<article id="chapter-${c.id}" class="chapter chapter--${c.theme} chapter--${c.align} scene-${m.effect}" data-chapter="${c.id}" data-effect="${m.effect}" aria-labelledby="title-${c.id}"><div class="chapter__wash"></div><div class="chapter__layout"><div class="chapter__content"><span class="chapter__number">Capítulo ${c.id}</span><h3 id="title-${c.id}" class="chapter__title">${escape(title)}</h3>${decor}${cupcake}${m.quote ? `<blockquote class="chapter-quote phrase">${escape(m.quote)}</blockquote>` : ''}${paragraphs}${extra}${domino}${c.date ? `<p class="chapter__date">${escape(c.date)}</p>` : ''}</div><div class="memory-gallery${galleryClass}"${galleryA11y}>${m.photos.map((p,i)=>photo(p,m.captions?.[i] || '')).join('')}${video}</div></div><footer class="book-folio"><button type="button" data-turn="1">${c.id === '12' ? 'Ler a carta' : 'Virar a página'} <span aria-hidden="true">→</span></button></footer></article>`;
     }).join('');
-    $('.night-glow').innerHTML = night() + sparks();
-    $('.final-night').innerHTML = night();
+    $('.night-glow').innerHTML = sparks();
     $('.final-flowers').innerHTML = flower() + flower();
     const positions = [[18,14],[34,10],[66,10],[82,14],[10,32],[26,30],[42,28],[58,28],[74,30],[90,32],[20,50],[40,50],[60,50],[80,50],[30,68],[50,68],[70,68],[50,86]];
     $('.photo-heart').innerHTML = positions.map(([x,y],i)=>`<img src="${media.heart[i%media.heart.length].src}" alt="" loading="lazy" style="--x:${x}%;--y:${y}%">`).join('');
   }
-  function motion() {
+  function stopMotion() {
+    motionContext?.revert();
+    motionContext = null;
+  }
+  function pageEntrance(page) {
+    const g = window.gsap;
+    const ink = g.timeline({paused:true, defaults:{ease:'power2.out'}});
+    const lines = page.querySelectorAll('.chapter__number, .chapter__title, .chapter__content .phrase, .chapter__date');
+    if (lines.length) {
+      ink.from(lines, {opacity:.12, y:14, stagger:.075, duration:.52}, 0);
+      const art = page.querySelector('.chapter__wash');
+      ink.from(art, {opacity:.3, y:-9, duration:.72}, 0);
+      const photo = page.querySelector('.memory-photo');
+      if (photo) ink.from(photo, {opacity:.28, y:16, rotation:-1.8, duration:.62}, .16);
+    } else if (page.id === 'story-start') {
+      ink.from(page.querySelector('.opening-photo'), {opacity:.08, rotation:-9, y:24, duration:.85}, 0);
+      ink.from(page.querySelectorAll('p, h2, .book-open'), {opacity:.1, y:14, stagger:.1, duration:.55}, .15);
+    } else {
+      ink.from(page.querySelector('.night-glow'), {scale:1.05, opacity:.42, duration:.9}, 0);
+    }
+    return ink;
+  }
+  function motion(page = $('#story-start'), entered = false) {
+    stopMotion();
     if (!window.gsap || !window.ScrollTrigger || reduced()) return;
     const g = window.gsap;
     g.registerPlugin(window.ScrollTrigger);
-    motionContext?.revert();
     motionContext = g.context(() => {
-      const intro = g.timeline();
-      intro.fromTo('.opening-photo', {opacity:0, clipPath:'inset(10% 12% 10% 12%)'}, {opacity:1, clipPath:'inset(0% 0% 0% 0%)', duration:1.4, ease:'power2.out'})
-        .fromTo('.story-intro > :not(.opening-photo)', {opacity:0,y:20}, {opacity:1,y:0,stagger:.25,duration:.8}, '-=.7');
-      g.to('.intro-sky__far',{yPercent:12,ease:'none',scrollTrigger:{trigger:'.story-intro',start:'top top',end:'bottom top',scrub:1}});
-      g.to('.intro-sky__near',{yPercent:24,scale:1.08,ease:'none',scrollTrigger:{trigger:'.story-intro',start:'top top',end:'bottom top',scrub:1}});
-      g.to('.intro-glow',{y:55,opacity:.45,ease:'none',scrollTrigger:{trigger:'.story-intro',start:'top top',end:'bottom top',scrub:1}});
-      g.to('.intro-star',{opacity:.12,stagger:{each:.01,from:'random'},duration:.4,repeat:1,yoyo:true,repeatDelay:.3});
-      document.querySelectorAll('.chapter').forEach(chapter => {
-        const effect = chapter.dataset.effect;
-        const pictures = chapter.querySelectorAll('.memory-photo');
-        const quiet = ['quiet','memorial'].includes(effect);
-        const tl = g.timeline({scrollTrigger:{trigger:chapter,start:'top 78%',once:true},defaults:{ease:'power2.out',duration:quiet ? 1.1 : .8}});
-        tl.from(chapter.querySelector('.chapter__number'), {opacity:0,y:12});
-        if (effect === 'album') tl.from(pictures,{opacity:0,x:-24,rotation:-5}, '-=.4');
-        if (effect === 'night') tl.from(chapter.querySelector('.chapter__date'),{opacity:0,scale:.94,duration:1.2});
-        tl.from(chapter.querySelector('.chapter__title'), {opacity:0,y:18}, '-=.35');
-        chapter.querySelectorAll('.phrase').forEach(p => {
-          g.from(p,{opacity:0,y:quiet ? 8 : 18,duration:.9,scrollTrigger:{trigger:p,start:'top 90%',once:true}});
-        });
-        if (effect === 'domino') {
-          const tiles = chapter.querySelectorAll('.chapter__domino i');
-          if (tiles.length) g.from(tiles,{opacity:0,y:18,rotation:-12,stagger:.12,duration:.55,ease:'back.out(1.5)',scrollTrigger:{trigger:chapter.querySelector('.chapter__domino'),start:'top 90%',once:true}});
-        }
-        pictures.forEach((p,i) => {
-          const tilt = effect==='polaroids' ? (i%2 ? 4 : -4) : effect==='album' ? -2 : 0;
-          g.fromTo(p,{opacity:0,y:28,rotation:tilt,clipPath:'inset(0% 0% 100% 0%)',scale:.97},{opacity:1,y:0,rotation:0,clipPath:'inset(0% 0% 0% 0%)',scale:1,duration:quiet ? 1 : .8,ease:'power2.out',scrollTrigger:{trigger:p,start:'top 90%',once:true}});
-          if (!quiet) g.fromTo(p.querySelector('img'),{scale:1.015},{scale:1.055,duration:1.6,ease:'power1.out',scrollTrigger:{trigger:p,start:'top 92%',once:true}});
-        });
-        if (!quiet) {
-          g.fromTo(chapter.querySelector('.chapter__wash'),{opacity:.15},{opacity:.75,ease:'none',scrollTrigger:{trigger:chapter,start:'top bottom',end:'bottom top',scrub:1}});
-          chapter.querySelectorAll('.sunflower, .sparks').forEach(layer => g.fromTo(layer,{y:12},{y:-12,ease:'none',scrollTrigger:{trigger:chapter,start:'top bottom',end:'bottom top',scrub:1}}));
-        }
-        chapter.querySelectorAll('.sunflower, .hot-balloon, .cupcake').forEach((item,i)=>g.from(item,{opacity:0,y:12,duration:1,delay:i*.12,scrollTrigger:{trigger:item,start:'top 95%',once:true}}));
-        if (effect==='opening') g.to(chapter.querySelector('.memory-gallery'),{opacity:.3,scrollTrigger:{trigger:chapter,start:'bottom 35%',end:'bottom top',scrub:1}});
+      if (!entered) pageEntrance(page).play();
+      const sky = page.querySelector('.intro-sky__far, .night-glow');
+      if (sky) g.to(sky, {y:22, ease:'none', scrollTrigger:{trigger:page, start:'top top', end:'bottom top', scrub:true}});
+      const memories = page.querySelectorAll('.memory-photo, .memory-video, .ending-copy > p, .ending-question');
+      memories.forEach((item, index) => {
+        if (item.getBoundingClientRect().top < innerHeight * .94) return;
+        g.from(item, {opacity:.18, y:24, rotation: item.matches('figure') && !page.matches('.scene-memorial') ? (index % 2 ? 1.8 : -1.8) : 0,
+          duration:.78, ease:'power2.out', clearProps:'opacity,transform', scrollTrigger:{trigger:item,start:'top 96%',once:true}});
       });
-      document.querySelectorAll('.ending-copy > *, .ending-question').forEach(p => g.from(p,{opacity:0,y:20,duration:1,scrollTrigger:{trigger:p,start:'top 88%',once:true}}));
-      g.from('.night-glow .hot-balloon',{opacity:.15,stagger:.2,duration:1.4,scrollTrigger:{trigger:'.night-glow',start:'top 80%',once:true}});
-      g.fromTo('.night-glow .glow-festival',{yPercent:9},{yPercent:-9,ease:'none',scrollTrigger:{trigger:'.story-ending',start:'top bottom',end:'bottom top',scrub:1}});
-    }, $('#story'));
-    document.querySelectorAll('#story img').forEach(img => { if(!img.complete) img.addEventListener('load',()=>window.ScrollTrigger.refresh(),{once:true}); });
+    }, page);
     window.ScrollTrigger.refresh();
   }
   function finale() {
@@ -110,8 +104,7 @@
     if(!window.gsap || reduced()) return;
     const g=window.gsap;
     g.timeline().to('#ending-question',{opacity:.45,duration:.5})
-      .fromTo('.final-night .glow-festival',{opacity:.04},{opacity:.9,duration:1.5})
-      .fromTo('.final-night .hot-balloon',{opacity:.08},{opacity:1,stagger:.22,duration:1},'-=1')
+      .fromTo('.final-night',{opacity:.45,y:12},{opacity:1,y:0,duration:1.2})
       .fromTo('.final-flowers .sunflower',{opacity:0,y:25},{opacity:1,y:0,stagger:.15,duration:1},'-=.4')
       .fromTo('.photo-heart img',{opacity:0,scale:.4,y:25},{opacity:1,scale:1,y:0,stagger:.06,duration:.7,ease:'power2.out'},'-=.5')
       .fromTo('.final-date, .final-signature',{opacity:0,y:12},{opacity:1,y:0,stagger:.4,duration:.8});
@@ -130,5 +123,5 @@
     audio.addEventListener('error',()=>{button.textContent='Áudio indisponível';button.disabled=true;});
   }
   matchMedia('(prefers-reduced-motion: reduce)').addEventListener('change',()=>{if(reduced()) motionContext?.revert();});
-  window.StoryV3={render,motion,finale,audio,playAudio};
+  window.StoryV3={render,motion,stopMotion,pageEntrance,finale,audio,playAudio};
 }());
