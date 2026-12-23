@@ -4,7 +4,10 @@
   function bindReader() {
     const story = document.querySelector('#story');
     const pages = [...story.querySelectorAll('#story-start, .chapter, #story-ending')];
-    const bar = story.querySelector('.story-topbar');
+    const section = story.querySelector('#book-section');
+    const bookmark = story.querySelector('#book-home');
+    const ticks = story.querySelector('.ticks');
+    ticks.innerHTML = pages.map(() => '<i></i>').join('');
     const leaf = story.querySelector('.book-leaf');
     const previous = story.querySelector('#book-prev');
     const next = story.querySelector('#book-next');
@@ -14,6 +17,7 @@
     const shade = story.querySelector('.book-shade');
     let activeTurn;
     let gesture;
+    let galleryMotion;
     pages.forEach((page, index) => {
       page.hidden = index !== current;
       page.tabIndex = -1;
@@ -22,11 +26,25 @@
     function updateControls() {
       previous.disabled = current === 0;
       next.disabled = current === pages.length - 1;
-      bar.style.setProperty('--read', current / (pages.length - 1));
+      bookmark.disabled = current === 0;
+      section.textContent = current === 0 ? 'para Viviane' : current === pages.length - 1 ? 'A carta' : pages[current].querySelector('h3').textContent;
+      [...ticks.children].forEach((tick, i) => tick.classList.toggle('read', i <= current));
       position.textContent = current === 0 ? 'Capa' : current === pages.length - 1 ? 'Carta' : pages[current].dataset.chapter + ' / ' + String(pages.length - 2);
       // Só antecipa a primeira foto da próxima folha, enquanto a leitora está nesta.
       const nextPhoto = pages[current + 1]?.querySelector('.memory-photo img');
       if (nextPhoto) nextPhoto.loading = 'eager';
+    }
+
+    function revealGallery() {
+      galleryMotion?.revert();
+      const gallery = pages[current].querySelector('.album-extra');
+      if (!gallery || !window.gsap || !window.ScrollTrigger || motionPreference.matches) return;
+      galleryMotion = gsap.context(() => {
+        for (const item of gallery.querySelectorAll('figure')) {
+          gsap.from(item, { opacity: .3, y: 18, duration: .65, clearProps:'opacity,transform',
+            scrollTrigger: { trigger: item, start: 'top 96%', once: true } });
+        }
+      }, gallery);
     }
 
     function beginTurn(target) {
@@ -35,34 +53,28 @@
       const to = pages[target];
       const forward = target > current;
       const sheet = forward ? from : to;
-      const marker = document.createComment('book-page');
+      const under = forward ? to : from;
       const scrollBefore = window.scrollY;
-      const top = bar.getBoundingClientRect().bottom;
-      const offset = forward ? from.getBoundingClientRect().top - top : 0;
       let timeline;
-      let ink;
+      let motion;
       let settleTween;
       from.querySelectorAll('video').forEach(video => video.pause());
-      window.StoryV3.stopMotion();
 
       function finish(commit) {
         settleTween?.kill();
-        timeline?.kill();
-        ink?.revert();
-        if (marker.parentNode) {
-          marker.replaceWith(sheet);
-          sheet.style.removeProperty('margin-top');
-        }
+        motion?.revert();
+        sheet.classList.remove('folding');
+        under.classList.remove('beneath');
         leaf.hidden = shade.hidden = true;
-        leaf.removeAttribute('style');
-        shade.removeAttribute('style');
         from.hidden = commit;
         to.hidden = !commit;
+        to.classList.remove('arriving');
         if (commit) current = target;
+        if (current === 0) window.StoryV3.resetFinale();
         window.scrollTo({ top: commit ? 0 : scrollBefore, behavior: 'instant' });
         updateControls();
         pages[current].focus({ preventScroll: true });
-        window.StoryV3.motion(pages[current], true);
+        if (commit) revealGallery();
         activeTurn = null;
       }
       const turn = {
@@ -74,29 +86,56 @@
           const destination = commit ? 1 : 0;
           const distance = Math.abs(timeline.progress() - destination);
           settleTween = timeline.tweenTo(destination, {
-            duration: Math.max(.16, .92 * distance), ease: 'power2.inOut',
+            duration: Math.max(.16, .84 * distance), ease: 'power2.inOut',
             onComplete: () => finish(commit)
           });
         }
       };
       activeTurn = turn;
       if (!window.gsap || motionPreference.matches) return turn;
-      sheet.before(marker);
-      leaf.style.top = shade.style.top = top + 'px';
-      leaf.append(sheet);
-      sheet.style.marginTop = offset + 'px';
+      // As folhas permanecem no DOM para que recuar o dedo preserve a cena.
+      const rect = from.getBoundingClientRect();
+      to.classList.add('arriving');
       to.hidden = false;
       leaf.hidden = shade.hidden = false;
-      if (forward) window.scrollTo({ top: 0, behavior: 'instant' });
-      ink = window.StoryV3.pageEntrance(to);
-
-      const flat = { rotationY: 0, rotationZ: 0, '--fold': 0 };
-      const edge = { rotationY: -94, rotationZ: -.8, '--fold': .95 };
-      timeline = window.gsap.timeline({paused:true, defaults:{duration:1, ease:'none'}});
-      timeline.fromTo(leaf, forward ? flat : edge, {
-        ...(forward ? edge : flat), transformPerspective: 1900
-      }, 0).fromTo(shade, {opacity: forward ? .76 : 0}, {opacity: forward ? 0 : .76}, 0)
-        .fromTo(ink, {progress:0}, {progress:1, duration:.8, ease:'power1.out'}, .20);
+      motion = gsap.context(() => {
+        gsap.set(from, {position:'fixed', top:rect.top, left:rect.left, width:rect.width, margin:0});
+        window.scrollTo({top:0, behavior:'instant'});
+        const bounds = sheet.getBoundingClientRect();
+        const spread = matchMedia('(min-width:850px)').matches && sheet.id !== 'story-start' && under.id !== 'story-start' && scrollBefore < 20;
+        const face = spread ? sheet.querySelector('.plate') : sheet;
+        const paper = face.getBoundingClientRect();
+        const turnRect = {top:paper.top, left:paper.left, width:paper.width, height:Math.min(paper.height, innerHeight - paper.top)};
+        gsap.set(sheet, {zIndex:5, position:'fixed', top:bounds.top, left:bounds.left, width:bounds.width, margin:0});
+        gsap.set([leaf,shade], turnRect);
+        timeline = gsap.timeline({paused:true, defaults:{ease:'none',duration:1}});
+        function fold(node, a, b, duration=1, start=0) {
+          timeline.fromTo(node, forward ? a : b, {...(forward ? b : a), duration}, forward ? start : 1-start-duration);
+        }
+        const flat = {rotationY:0, transformPerspective:1700};
+        const edge = {rotationY:-94, transformPerspective:1700};
+        const duration = spread ? .52 : 1;
+        fold(leaf, {...flat, '--fold':0}, {...edge, '--fold':1}, duration);
+        fold(shade, {opacity:.8}, {opacity:0}, duration);
+        if (spread) {
+          // À direita sai a ilustração. À esquerda pousa o verso com a nova carta.
+          gsap.set(face, {transformOrigin:'left center', backfaceVisibility:'hidden'});
+          fold(face, flat, edge, duration);
+          const verso = under.querySelector('.letter');
+          gsap.set(verso, {transformOrigin:'right center', backfaceVisibility:'hidden'});
+          fold(verso, {...flat, rotationY:94}, flat, .52, .48);
+          fold(sheet.querySelector('.letter'), {opacity:1}, {opacity:0}, .06, .94);
+          fold(sheet.querySelector('.book-folio, .replay-button'), {opacity:1}, {opacity:0}, .2);
+          fold(sheet, {zIndex:5}, {zIndex:0}, .01, .52);
+        } else {
+          // A medição de transform de um nó fixo pelo GSAP pode reiniciar as
+          // animações CSS dos filhos. Animar as variáveis mantém a foto no papel.
+          sheet.classList.add('folding');
+          under.classList.add('beneath');
+          fold(sheet, {'--angle':'0deg'}, {'--angle':'-94deg'});
+          fold(under, {'--scale':.965}, {'--scale':1});
+        }
+      }, story);
       return turn;
     }
     function turnTo(target) { beginTurn(target)?.settle(true); }
@@ -105,10 +144,16 @@
         activeTurn.finish(activeTurn.commit === true);
         gesture = null;
       }
+      revealGallery();
+    });
+    window.addEventListener('resize', () => {
+      if (!activeTurn) return;
+      activeTurn.finish(activeTurn.commit === true);
+      gesture = null;
     });
     previous.addEventListener('click', () => turnTo(current - 1));
     next.addEventListener('click', () => turnTo(current + 1));
-    story.querySelector('#book-home').addEventListener('click', () => turnTo(0));
+    bookmark.addEventListener('click', () => turnTo(0));
     story.querySelector('#replay-button').addEventListener('click', () => turnTo(0));
     story.addEventListener('click', event => {
       const button = event.target.closest('[data-turn]');

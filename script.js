@@ -80,14 +80,11 @@
     window.StoryV3.render(CONFIG.chapters);
     window.StoryBook.bindReader();
   }
-  function initStoryMotion() {
-    window.StoryV3.motion();
-  }
   function revealStory() {
     if (storyOpened || !isUnlocked()) return;
     storyOpened = true;
     window.StoryV3.playAudio(elements.audio, CONFIG.audioSrc);
-    const reveal = () => { elements.gate.hidden = true; elements.story.hidden = false; window.scrollTo({ top: 0, behavior: "instant" }); document.querySelector('#story-start').focus({ preventScroll: true }); initStoryMotion(); };
+    const reveal = () => { elements.gate.hidden = true; elements.story.hidden = false; window.scrollTo({ top: 0, behavior: "instant" }); document.querySelector('#story-start').focus({ preventScroll: true }); };
     if (!hasGsap || reducedMotion) { reveal(); return; }
     elements.flash.style.display = "flex";
     window.gsap.timeline({ onComplete: reveal }).to(elements.unlockState, { autoAlpha: 0, scale: .96, duration: .45, ease: "power2.in" }).to(elements.flash, { autoAlpha: 1, duration: .6 }).fromTo(elements.flash.querySelector(".unlock-flash__heart"), { scale: .35, rotation: -12 }, { scale: 1, rotation: 0, duration: .8, ease: "back.out(1.7)" }).fromTo(elements.flash.querySelectorAll('.spark'), { opacity: 0, scale: 0 }, { opacity: .8, scale: 1, duration: .7, stagger: .05 }, '-=.4').to(elements.flash, { autoAlpha: 0, duration: .5, delay: .3 });
@@ -100,8 +97,8 @@
     showGateState("countdown");
   }
   elements.waitButton.addEventListener("click", returnToCountdown);
-  elements.keyInput.addEventListener("input", () => { elements.keyInput.value = elements.keyInput.value.replace(/\D/g, "").slice(0, 8); elements.keyError.textContent = ""; });
-  elements.unlockForm.addEventListener("submit", (event) => { event.preventDefault(); if (elements.keyInput.value === CONFIG.storyKey) revealStory(); else { elements.keyError.textContent = "Eita, Bem! Esqueceu foi? Tenta de novo KKKKK ♡"; if (hasGsap && !reducedMotion) window.gsap.fromTo(elements.keyInput, { x: -8 }, { x: 8, duration: .08, repeat: 5, yoyo: true, clearProps: "x" }); elements.keyInput.focus(); } });
+  elements.keyInput.addEventListener("input", () => { elements.keyInput.value = elements.keyInput.value.replace(/\D/g, "").slice(0, 8); elements.keyError.textContent = ""; elements.keyInput.removeAttribute("aria-invalid"); });
+  elements.unlockForm.addEventListener("submit", (event) => { event.preventDefault(); if (elements.keyInput.value === CONFIG.storyKey) revealStory(); else { elements.keyInput.setAttribute("aria-invalid", "true"); elements.keyError.textContent = "Eita, Bem! Esqueceu foi? Tenta de novo KKKKK ♡"; if (hasGsap && !reducedMotion) window.gsap.fromTo(elements.keyInput, { x: -8 }, { x: 8, duration: .08, repeat: 5, yoyo: true, clearProps: "x" }); elements.keyInput.focus(); } });
   elements.foreverButton.addEventListener("click", () => window.StoryV3.finale());
   function startCountdown() {
     window.clearInterval(timerId);
@@ -113,5 +110,5 @@
   window.addEventListener("pageshow", event => { if (event.persisted) startCountdown(); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden) updateCountdown(); });
   window.AppConfig = CONFIG; window.AppState = { isUnlocked, previewEnabled: localPreview };
-  window.addEventListener("load", () => { if (!hasGsap || reducedMotion) return; window.gsap.fromTo(document.querySelectorAll("[data-gate-reveal]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .8, stagger: .1, delay: .25, ease: "power3.out" }); window.gsap.to(".gate__glow", { opacity: .24, scale: 1.08, duration: 5, ease: "sine.inOut", yoyo: true, repeat: -1 }); }, { once: true });
+  window.addEventListener("load", () => { if (!hasGsap || reducedMotion) return; window.gsap.fromTo(document.querySelectorAll("[data-gate-reveal]"), { opacity: 0, y: 18 }, { opacity: 1, y: 0, duration: .8, stagger: .1, delay: .25, ease: "power3.out" }); }, { once: true });
 }());
